@@ -495,9 +495,60 @@ typedef int (WSAAPI *connect_t)(SOCKET, const struct sockaddr*, int);
 static connect_t g_orig_connect = nullptr;
 static int       g_connect_logs_left = 48;
 
-static int WSAAPI Hook_connect(SOCKET s, const struct sockaddr* name, int namelen) {
-    if (!g_orig_connect || !name) return SOCKET_ERROR;
+static int FinishPendingConnect(SOCKET s, const char* label) {
+    fd_set writefds;
+    FD_ZERO(&writefds);
+    FD_SET(s, &writefds);
+    timeval tv;
+    tv.tv_sec = 3;
+    tv.tv_usec = 0;
 
+    int n = select(0, nullptr, &writefds, nullptr, &tv);
+    if (n == SOCKET_ERROR) {
+        int err = WSAGetLastError();
+        Log("connect(%s): select failed err=%d", label, err);
+        WSASetLastError(err);
+        return SOCKET_ERROR;
+    }
+    if (n == 0) {
+        Log("connect(%s): completion timed out", label);
+        WSASetLastError(WSAETIMEDOUT);
+        return SOCKET_ERROR;
+    }
+
+    int err = 0;
+    int len = sizeof(err);
+    if (getsockopt(s, SOL_SOCKET, SO_ERROR, (char*)&err, &len) == 0 && err != 0) {
+        Log("connect(%s): completion failed err=%d", label, err);
+        WSASetLastError(err);
+        return SOCKET_ERROR;
+    }
+    Log("connect(%s): completed", label);
+    return 0;
+}
+
+static int CallConnect(SOCKET s, const struct sockaddr* name, int namelen, const char* label) {
+    int r = g_orig_connect(s, name, namelen);
+    if (r == 0) return 0;
+
+    int err = WSAGetLastError();
+    if (err == WSAEWOULDBLOCK || err == WSAEINPROGRESS || err == WSAEALREADY) {
+        Log("connect(%s): pending err=%d, waiting", label, err);
+        return FinishPendingConnect(s, label);
+    }
+    if (err == WSAEISCONN) return 0;
+    Log("connect(%s): failed err=%d", label, err);
+    WSASetLastError(err);
+    return SOCKET_ERROR;
+}
+
+static int WSAAPI Hook_connect(SOCKET s, const struct sockaddr* name, int namelen) {
+    if (!g_orig_connect || !name) {
+        WSASetLastError(WSAEINVAL);
+        return SOCKET_ERROR;
+    }
+
+    char label[128] = "untracked";
     if (name->sa_family == AF_INET && namelen >= (int)sizeof(sockaddr_in)) {
         auto* in = (const sockaddr_in*)name;
         unsigned short port = ntohs(in->sin_port);
@@ -519,19 +570,22 @@ static int WSAAPI Hook_connect(SOCKET s, const struct sockaddr* name, int namele
             InterlockedExchange(&g_login_dns_pending, 0);
             Log("connect(%s:%u)  -> redirected to login server%s",
                 ip, port, dnsHint && port != (unsigned short)g_cfg.login_port ? " (dns hint)" : "");
+            _snprintf_s(label, sizeof(label), _TRUNCATE, "redirected %s:%u", ip, port);
             sockaddr_in dst = *in;
             dst.sin_port = htons((u_short)g_cfg.login_port);
             inet_pton(AF_INET, g_cfg.login_ip, &dst.sin_addr);
-            return g_orig_connect(s, (const sockaddr*)&dst, sizeof(dst));
+            return CallConnect(s, (const sockaddr*)&dst, sizeof(dst), label);
         }
+        _snprintf_s(label, sizeof(label), _TRUNCATE, "%s:%u", ip, port);
         if (g_connect_logs_left-- > 0) {
-            Log("connect(%s:%u)", ip, port);
+            Log("connect(%s)", label);
         }
     } else if (g_connect_logs_left-- > 0) {
-        Log("connect(family=%d len=%d) (not rewritten)", name->sa_family, namelen);
+        _snprintf_s(label, sizeof(label), _TRUNCATE, "family=%d len=%d", name->sa_family, namelen);
+        Log("connect(%s) (not rewritten)", label);
     }
 
-    return g_orig_connect(s, name, namelen);
+    return CallConnect(s, name, namelen, label);
 }
 
 static void InstallRedirect() {
