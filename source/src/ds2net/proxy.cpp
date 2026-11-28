@@ -679,6 +679,7 @@ struct FakeCallbackReg {
 };
 static FakeCallbackReg g_fake_callbacks[32];
 static uint32_t        g_fake_pending_ticket = 0;
+static uint32_t        g_auto_ticket_handle  = 0;
 
 enum { FAKE_IFACE_USER = 0, FAKE_IFACE_APPS, FAKE_IFACE_UTILS, FAKE_IFACE_STATS,
        FAKE_IFACE_FRIENDS, FAKE_IFACE_CLIENT, FAKE_IFACE_MM, FAKE_IFACE_NET,
@@ -905,6 +906,18 @@ static void FakeSteam_InstallOverrides() {
 // must invoke CCallbackBase::Run(void*) on that registered object.
 static void FakeSteam_DispatchCallbacks() {
     uint32_t handle = g_fake_pending_ticket;
+    if (!handle && !g_auto_ticket_handle) {
+        for (auto& reg : g_fake_callbacks) {
+            if (reg.cb && reg.id == 163) {
+                g_auto_ticket_handle = 1;
+                handle = g_auto_ticket_handle;
+                g_fake_pending_ticket = handle;
+                Log("fake steam: auto GetAuthSessionTicket -> handle=%u bytes=%u (callback 163 waiting)",
+                    handle, kFakeTicketBytes);
+                break;
+            }
+        }
+    }
     if (!handle) return;
 
     struct GetAuthSessionTicketResponseFake {
@@ -1086,6 +1099,7 @@ __declspec(dllexport) void SteamAPI_RegisterCallback(void* cb, int id) {
                 break;
             }
         }
+        if (id == 163) FakeSteam_DispatchCallbacks();
         return;
     }
     auto f = (void(*)(void*, int))Real("SteamAPI_RegisterCallback");

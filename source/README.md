@@ -20,6 +20,8 @@ Validated against `DarkSoulsII.exe` SHA-256 `A148B82F85D1CEA1749E627A9477A8B85BA
 - Create Lobby / Connect / in-game GUI verified working in production proxy mode.
 - Production mode: Steam running, genuine Steam API DLL, `steam_appid.txt` = `480`, shim in front.
 - Validated gameplay DLL SHA-256: `CD46CEC63A0995899B98113D49519EA5C37656544EAFBC77D8C690616AA15F70`.
+- Rebuilt shim SHA-256: `D4C0515B929CC5EF475E8809215E05D0045395875DF3F86F856182AD99D9F0F9`.
+- Shim now parses `fake_steam_id`, generates a fake auth ticket, and dispatches callback `163` even if the game is waiting before requesting a ticket.
 
 No game binaries, keys, logs, save data, or friend packs are included.
 
