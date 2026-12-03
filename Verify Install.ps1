@@ -38,8 +38,15 @@ if (-not (Test-Path -LiteralPath $keyPath -PathType Leaf)) {
 $iniPath = Join-Path $root 'ds2net.ini'
 if (Test-Path -LiteralPath $iniPath) {
     $ip = (Select-String -Path $iniPath -Pattern '^\s*login_ip\s*=\s*(.+?)\s*$').Matches[0].Groups[1].Value
-    if ($ip -match '^(127\.0\.0\.1|HOST_ZEROTIER_IP|YOUR_)') { Write-Host "NOTE: login_ip = $ip (edit for a real host)" -ForegroundColor Yellow }
-    else { Ok "login_ip = $ip" }
+    $portLine = Select-String -Path $iniPath -Pattern '^\s*login_port\s*=\s*(.+?)\s*$'
+    $port = if ($portLine) { [int]$portLine.Matches[0].Groups[1].Value } else { 50031 }
+    if ($ip -match '^(127\.|HOST_|YOUR_)') { Write-Host "NOTE: login_ip = $ip (edit for a real host)" -ForegroundColor Yellow }
+    else {
+        Ok "login_ip = $ip"
+        $tcp = Test-NetConnection -ComputerName $ip -Port $port -WarningAction SilentlyContinue
+        if ($tcp.TcpTestSucceeded) { Ok "TCP ${ip}:${port} reachable" }
+        else { Bad "TCP ${ip}:${port} not reachable (host offline, firewall, or wrong IP)" }
+    }
 } else { Bad 'ds2net.ini missing' }
 
 if ($fail) { Write-Host 'RESULT: FAIL' -ForegroundColor Red; exit 1 }
