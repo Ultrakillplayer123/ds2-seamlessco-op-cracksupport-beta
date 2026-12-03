@@ -30,6 +30,17 @@ Find-NetRoute -RemoteIPAddress $hostIp |
 "--- TCP ${hostIp}:${port} ---"
 $t = Test-NetConnection -ComputerName $hostIp -Port $port -WarningAction SilentlyContinue
 "TcpTestSucceeded = $($t.TcpTestSucceeded)"
+"RemoteAddress = $($t.RemoteAddress)"
+"SourceAddress = $($t.SourceAddress)"
+"InterfaceAlias = $($t.InterfaceAlias)"
+
+"--- Is ${hostIp} assigned to THIS PC? (conflict check) ---"
+$local = Get-NetIPAddress -AddressFamily IPv4 -IPAddress $hostIp -ErrorAction SilentlyContinue
+if ($local) { "WARNING: $hostIp is assigned to a local adapter: $($local.InterfaceAlias)" } else { "OK: $hostIp is not a local address" }
+
+"--- Local listeners on port ${port} ---"
+Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue |
+    Select-Object LocalAddress,LocalPort,OwningProcess | Format-Table -AutoSize
 
 "--- Ping ${hostIp} ---"
 Test-Connection -ComputerName $hostIp -Count 2 -ErrorAction SilentlyContinue |
