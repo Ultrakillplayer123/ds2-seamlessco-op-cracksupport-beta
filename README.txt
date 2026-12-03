@@ -11,13 +11,13 @@ Shim DLL SHA-256:
 
 Install on every client:
 1. Copy every file in this folder next to DarkSoulsII.exe. Back up originals.
-2. Run "Verify Install.ps1" (right-click, Run with PowerShell). It must print RESULT: PASS.
+2. Double-click "Verify Install.bat". It must print RESULT: PASS and saves verify-install.txt.
 3. Launch DarkSoulsII.exe. Open the menu with F1.
 
 IMPORTANT - ds2net_rsa.pub:
 - It must be the server's public.key: 434 bytes, starts with -----BEGIN RSA PUBLIC KEY-----.
 - Never put private.key or "BEGIN RSA PRIVATE KEY" in ds2net_rsa.pub. Your client will fail to verify the host and login will not work.
-- If the host regenerated keys, copy the new public.key again and re-run "Verify Install.ps1".
+- If the host regenerated keys, copy the new public.key again and re-run "Verify Install.bat".
 
 Host/server:
 - Run Server.exe built from source/ with patches/ds3os-ds2-changes.patch applied.
