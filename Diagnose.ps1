@@ -16,6 +16,9 @@ if (Test-Path -LiteralPath $ini) {
     "ds2net.ini NOT FOUND next to this script"
 }
 
+"`n--- All IPv4 ---"
+Get-NetIPAddress -AddressFamily IPv4 | Select-Object IPAddress,PrefixLength,InterfaceAlias | Format-Table -AutoSize
+
 "`n--- ZeroTier IPv4 ---"
 Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -match 'ZeroTier' } |
     Select-Object IPAddress,PrefixLength,InterfaceAlias | Format-Table -AutoSize
@@ -39,6 +42,15 @@ Get-Process -Name DarkSoulsII -ErrorAction SilentlyContinue |
 "--- Outbound block rules ---"
 Get-NetFirewallRule -Enabled True -Direction Outbound -Action Block |
     Select-Object DisplayName,Profile | Format-Table -AutoSize
+
+"--- Block rules tied to a program ---"
+Get-NetFirewallRule -Enabled True -Action Block | ForEach-Object {
+    $r = $_
+    $a = $r | Get-NetFirewallApplicationFilter
+    if ($a.Program -and $a.Program -ne 'Any') {
+        [pscustomobject]@{ Name = $r.DisplayName; Dir = $r.Direction; Program = $a.Program }
+    }
+} | Format-Table -AutoSize
 
 "--- Antivirus ---"
 Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction SilentlyContinue |
