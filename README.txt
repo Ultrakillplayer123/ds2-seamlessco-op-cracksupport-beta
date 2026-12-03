@@ -14,6 +14,10 @@ Install on every client:
 2. Double-click "Verify Install.bat". It must print RESULT: PASS and saves verify-install.txt.
 3. Launch DarkSoulsII.exe. Open the menu with F1.
 
+If login fails, double-click "Diagnose.bat". It saves diagnose.txt with your
+ZeroTier IP, the route to the host, the TCP test, and a live 120s sample of the
+connection while you launch the game. Send diagnose.txt to the host.
+
 IMPORTANT - ds2net_rsa.pub:
 - It must be the server's public.key: 434 bytes, starts with -----BEGIN RSA PUBLIC KEY-----.
 - Never put private.key or "BEGIN RSA PRIVATE KEY" in ds2net_rsa.pub. Your client will fail to verify the host and login will not work.
