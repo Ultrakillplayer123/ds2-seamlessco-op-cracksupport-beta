@@ -7,7 +7,7 @@ function Bad($m) { Write-Host "FAIL: $m" -ForegroundColor Red; $script:fail = $t
 
 $expected = @{
     'dinput8.dll'         = 'CD46CEC63A0995899B98113D49519EA5C37656544EAFBC77D8C690616AA15F70'
-    'steam_api64.dll'     = '2CF7ED04278C57592CD672D649C178917A5E24AB61D8C2C061757E7C95610379'
+    'steam_api64.dll'     = '191ED3C726A44E29AD8072B6EC8516464A16FCD8909CA9E8214322EF73503BF5'
 }
 
 foreach ($name in $expected.Keys) {
